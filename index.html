@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المشتريات</title><meta name="theme-color" content="#1e5a8a"><link rel="manifest" href="manifest.json"><style>
+:root{--b:#1e5a8a;--bg:#f4f6f8;--c:#fff;--t:#1a1a1a;--m:#667;--l:#d5dbe0}
+@media(prefers-color-scheme:dark){:root{--bg:#14181c;--c:#1f252b;--t:#eee;--m:#9ab;--l:#333c44}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,"Noto Sans Arabic","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;background:var(--b);color:#fff;display:flex;gap:8px;align-items:center;padding:10px 12px;z-index:5}
+header button{background:#fff3;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:15px}.sp{flex:1}
+main{padding:12px;max-width:900px;margin:auto}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t);font:inherit;margin:3px 0 8px}
+label{font-size:13px;color:var(--m)}
+.btn{background:var(--b);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;margin:4px 0}.btn.r{background:#c0392b}.btn.g{background:var(--m)}
+.card{background:var(--c);border:1px solid var(--l);border-radius:10px;padding:10px;margin:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:16px 6px;font:inherit;color:var(--t);font-weight:600}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--l);padding:4px 6px;text-align:right}th{background:var(--b);color:#fff;position:sticky;top:0}
+.w{overflow:auto;max-height:70vh}.sh input{margin:0;border:0;border-radius:0;min-width:80px;padding:6px;background:transparent;color:inherit}
+.bar{background:var(--b);height:12px;border-radius:4px;margin-bottom:6px}
+.red{background:#f8c9c4;color:#600}.grn{background:#c5ebc9;color:#063}.warn{border-right:4px solid #e67e22}
+@media print{.np,header{display:none}body{background:#fff;color:#000}.w{max-height:none;overflow:visible}}
+</style></head><body><div id="app"></div><script>
+const $=s=>document.querySelector(s),K='purch_v1',esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),fmt=n=>(+n||0).toLocaleString('en',{maximumFractionDigits:2});
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
+D=D||{pin:'',n:{},d:{},cats:{'إنتاج':['خامات استراتيجية','خامات تكملة إنتاج','تعبئة وتغليف','خامات كيميائية'],'معدات وآلات':['معدات كهربائية ويدوية واكسسوارات','زيوت وشحم','أدوات قياس','مركبات'],'إنشاءات وأساسيات':['خامات كهربائية','خامات سباكة','خامات فاير وسيفتي','تهوية وتكييفات','الحديد والمعادن','تأجير معدات'],'إدارية':['أدوات مكتبية','مستلزمات الطباعة','أجهزة الكمبيوتر والملحقات','الشبكات والاتصالات','البرامج والتراخيص','الأثاث المكتبي','الأجهزة الكهربائية للمكاتب','الضيافة والتغذية','النظافة والتشغيل العام']}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('المساحة ممتلئة: اعمل نسخة احتياطية واحذف بعض الصور')}};
+const g=k=>D.d[k]||[],byId=(k,id)=>g(k).find(r=>r.id==id),tot=r=>(+r.qty||0)*(+r.price||0),paid=r=>r.pay=='مدفوعة'?tot(r):r.pay=='جزئي'?+r.paid||0:0;
+const dd=d=>Math.ceil((new Date(d)-new Date())/864e5),pad=(n,l)=>String(n).padStart(l,'0');
+const U=['قطعة','كجم','طن','متر','لتر','كرتونة'],CUR=['جنيه','دولار','يوان'];
+const prices=id=>g('buy').filter(r=>r.item==id&&+r.price).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+const bal=id=>g('buy').filter(r=>r.item==id).reduce((s,r)=>s+(+r.qty||0),0)-g('out').filter(r=>r.item==id).reduce((s,r)=>s+(+r.qty||0),0);
+const S=[
+{k:'items',t:'المطلوب شرائه',i:'🛒',cd:n=>'RM-'+pad(n,4)+'!',ti:r=>(r.code||'')+' '+(r.n_ar||r.n_en||r.n_zh||''),sm:r=>[r.cat,r.sub,r.unit].filter(x=>x).join(' · '),
+x:r=>{if(!r.id)return'';const p=prices(r.id),a=p.map(z=>+z.price);return `<div class=card>آخر سعر: ${a.length?fmt(a[a.length-1])+' ('+p[p.length-1].date+')':'—'} · أقل: ${a.length?fmt(Math.min(...a)):'—'} · أعلى: ${a.length?fmt(Math.max(...a)):'—'}<br>الرصيد الحالي: ${fmt(bal(r.id))}</div>`},
+f:[['n_ar','اسم الصنف (عربي)','t'],['n_en','Name (English)','t'],['n_zh','名称 (中文)','t'],['spec','الوصف / المواصفات','a'],['unit','وحدة القياس','s',U],['cat','','c'],['sup','المورد المعتمد','r','sup'],['minq','الحد الأدنى للطلب','n'],['origin','بلد المنشأ والعلامة التجارية','t'],['rmin','حد إعادة الطلب','n'],['smax','الحد الأقصى للمخزون','n'],['loc','مكان التخزين (مخزن / رف)','t'],['exp','تاريخ الصلاحية','d'],['dept','الإدارة الطالبة','t'],['st','الحالة','s',['نشط','موقوف']],['use','الاستخدام','t'],['note','ملاحظات','a'],['img','صورة / مواصفات','i']]},
+{k:'cmp',t:'مقارنة أسعار الموردين',i:'📊'},
+{k:'sup',t:'قائمة بيانات الموردين',i:'🏭',cd:n=>'#'+pad(n,3),ti:r=>(r.code||'')+' '+(r.company||r.name||''),sm:r=>[r.name,r.ph].filter(x=>x).join(' · '),
+x:r=>r.id?`<div class=card>عدد الفواتير: ${g('buy').filter(b=>b.sup==r.id).length}<br><button class="btn np" onclick="nav(ST,'${r.id}')">كشف حساب</button></div>`:'',
+f:[['company','اسم الشركة','t'],['name','اسم المورد','t'],['ph','رقم الهاتف','t'],['ph2','رقم هاتف آخر','t'],['addr','العنوان','a'],['bank','رقم الحساب البنكي','t'],['bname','اسم الحساب البنكي','t'],['swift','SWIFT CODE','t'],['iban','IBAN','t'],['tax','البطاقة الضريبية','t'],['cr','السجل التجاري','t'],['imp','بطاقة استيرادية','t'],['quotes','عدد عروض الأسعار المقدمة','n']]},
+{k:'buy',t:'عمليات الشراء التامة',i:'🧾',ti:r=>(r.date||'')+' · '+(r.nature||'')+' · '+lbl('sup',r.sup),sm:r=>fmt(tot(r))+' '+(r.cur||'')+' · '+(r.pay||''),
+f:[['nature','طبيعة المشتريات','t'],['date','تاريخ الشراء','d'],['sup','المورد','r','sup'],['item','الصنف','r','items'],['cat','','c'],['qty','الكمية','n'],['price','سعر الوحدة','n'],['cur','العملة','s',CUR],['pay','حالة الدفع','s',['مدفوعة','آجلة','جزئي']],['paid','المبلغ المدفوع (للجزئي)','n'],['due','تاريخ الاستحقاق','d'],['cexp','انتهاء العقد / عرض السعر','d'],['i1','نموذج طلب الشراء','i'],['i2','نموذج عقد الشراء','i'],['i3','نموذج التحويل / الدفع','i'],['i4','صورة الفاتورة الضريبية (صوّرها بالكاميرا)','i'],['i5','توكيل مخلص جمركي','i'],['i6','شهادة دفعات مقدمة','i'],['i7','نموذج 13','i']]},
+{k:'out',t:'متابعة رصيد المخزن',i:'📦',ti:r=>(r.date||'')+' '+lbl('items',r.item)+' − '+(r.qty||''),sm:r=>[r.who,r.dept].filter(x=>x).join(' / '),
+pre:()=>`<div class=w><table><tr><th>الصنف<th>وارد<th>مسحوب<th>الرصيد</tr>${g('items').map(i=>{const b=bal(i.id),a=g('buy').filter(r=>r.item==i.id).reduce((s,r)=>s+(+r.qty||0),0);return `<tr><td>${esc(lbl('items',i.id))}<td>${fmt(a)}<td>${fmt(a-b)}<td class="${i.rmin&&b<=i.rmin?'red':''}">${fmt(b)}`}).join('')}</table></div><h4>عمليات السحب</h4>`,
+f:[['item','الصنف','r','items'],['date','تاريخ السحب','d'],['qty','الكمية المسحوبة','n'],['who','اسم الطالب','t'],['dept','الإدارة / القسم','t']]},
+{k:'time',t:'Timesheet',i:'🕒',ti:r=>(r.emp||'')+' '+(r.date||''),sm:r=>(r.st||'')+(r.ot?' · إضافي '+r.ot+' س':''),f:[['emp','اسم الموظف','t'],['date','التاريخ','d'],['st','الحالة','s',['حضور','غياب','إجازة']],['ot','ساعات الوقت الإضافي','n']]},
+{k:'daily',t:'التقرير اليومي',i:'📝',ti:r=>r.date||'',sm:r=>r.req||'',f:[['date','التاريخ','d'],['req','العمل المطلوب','a'],['done','ما تم إنجازه','a'],['res','النتائج','a'],['next','مؤجل للغد','a']]},
+{k:'exp',t:'مصروفات المأموريات',i:'💵',ti:r=>(r.date||'')+' '+(r.trip||''),sm:r=>fmt(r.amt),f:[['date','التاريخ','d'],['trip','المأمورية','t'],['desc','البيان','t'],['amt','المبلغ','n']]}];
+const lbl=(k,id)=>{const r=byId(k,id);return r?S.find(s=>s.k==k).ti(r):''};
+const opt=(a,v)=>'<option value="">—</option>'+a.map(x=>{const[a1,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a1)}" ${a1==v?'selected':''}>${esc(b)}</option>`}).join('');
+const flat=r=>Object.values(r).filter(v=>!String(v).startsWith('data:')).join(' ').toLowerCase();
+let cur,st=[],tmp={},CK;
+function nav(f,...a){if(cur)st.push(cur);cur=[f,a];f(...a)}
+function back(){const p=st.pop();cur=p||[home,[]];cur[0](...cur[1])}
+function show(h,t){$('#app').innerHTML=`<header><button onclick="back()" style="${cur[0]==home?'visibility:hidden':''}">→</button><b>${t}</b><span class=sp></span><button onclick="print()">PDF</button></header><main>${h}</main>`;scrollTo(0,0)}
+const pin=()=>{if(!D.pin)return true;if(prompt('الرقم السري')==D.pin)return true;alert('الرقم السري غير صحيح');return false};
+function sp(){if(D.pin&&prompt('الرقم السري الحالي')!=D.pin)return;const n=prompt('الرقم السري الجديد (فارغ = بدون رقم سري)');if(n===null)return;D.pin=n;save();home()}
+function al(){const o=[];g('items').forEach(i=>{const p=prices(i.id);if(p.length>1){const a=+p[p.length-1].price,b=+p[p.length-2].price;if(a>b)o.push(`⬆ ${lbl('items',i.id)}: ارتفع السعر ${((a-b)/b*100).toFixed(1)}% عن آخر مرة`)}
+if(i.rmin&&bal(i.id)<=i.rmin)o.push(`📦 ${lbl('items',i.id)}: الرصيد ${fmt(bal(i.id))} تحت حد إعادة الطلب`);if(i.exp&&dd(i.exp)<=30)o.push(`⏳ ${lbl('items',i.id)}: تنتهي الصلاحية بعد ${dd(i.exp)} يوم`)});
+g('buy').forEach(r=>{if(r.pay!='مدفوعة'&&r.due&&dd(r.due)<=7&&tot(r)>paid(r))o.push(`💰 ${lbl('sup',r.sup)}: متبقي ${fmt(tot(r)-paid(r))} — الاستحقاق ${r.due}`);if(r.cexp&&dd(r.cexp)<=30)o.push(`📄 ${r.nature||''} (${lbl('sup',r.sup)}) ينتهي ${r.cexp}`)});return o}
+function AV(){const a=al();show(a.length?a.map(x=>`<div class="card warn">${esc(x)}</div>`).join(''):'<p>لا توجد تنبيهات ✅</p>','التنبيهات')}
+function home(){cur=[home,[]];st.length=0;const n=al().length;show(`${D.pin?'':'<div class="card warn">⚠ لا يوجد رقم سري. <a href=# onclick="sp();return false">اضبطه الآن</a></div>'}<input id=q placeholder="🔍 بحث سريع في كل البيانات" oninput="gs(this.value)"><div id=r></div><div class=grid>${S.map(s=>`<button class=tile onclick="nav(L,'${s.k}')">${s.i}<br>${s.t}</button>`).join('')}</div><h4>أدوات</h4><div class=grid>${[['🔔 التنبيهات'+(n?' ('+n+')':''),'nav(AV)'],['📈 التقارير','nav(R)'],['🧮 آلة حاسبة','nav(C)'],['🏷 إضافة تصنيف','cm()'],['💾 نسخة احتياطية','ex()'],['📥 استعادة','rs()'],['🔑 الرقم السري','sp()']].map(([a,b])=>`<button class=tile onclick="${b}">${a}</button>`).join('')}</div><input id=rf type=file accept=".json" hidden onchange="im2(this)">`,'📦 قسم المشتريات')}
+function gs(q){q=q.trim().toLowerCase();const o=$('#r');if(!q){o.innerHTML='';return}let h='';S.forEach(s=>g(s.k).forEach(r=>{if(flat(r).includes(q))h+=`<div class=card onclick="nav(F,'${s.k}','${r.id}')"><small>${s.t}</small><br><b>${esc(s.ti(r))}</b></div>`}));o.innerHTML=h||'<p>لا نتائج</p>'}
+const rl=(k,rows)=>{const s=S.find(x=>x.k==k);return rows.map(r=>`<div class=card onclick="nav(F,'${k}','${r.id}')"><b>${esc(s.ti(r))}</b><br><small>${esc(s.sm?s.sm(r):'')}</small></div>`).join('')||'<p>لا توجد بيانات</p>'};
+function L(k){if(k=='cmp')return SH();CK=k;const s=S.find(x=>x.k==k);show(`${s.pre?s.pre():''}<div class=np><button class=btn onclick="nav(F,'${k}')">＋ إضافة</button><input placeholder="🔍 بحث" oninput="fl(this.value)"></div><div id=ll>${rl(k,g(k).slice().reverse())}</div>`,s.t)}
+const fl=q=>{q=q.toLowerCase();$('#ll').innerHTML=rl(CK,g(CK).slice().reverse().filter(r=>flat(r).includes(q)))};
+function F(k,id,tp){const s=S.find(x=>x.k==k),r=id?byId(k,id):tp||{};tmp={};s.f.forEach(f=>{if(f[2]=='i'&&r[f[0]])tmp[f[0]]=r[f[0]]});
+let h=(r.code?`<p><b>الكود: ${esc(r.code)}</b></p>`:'')+(s.x?s.x(r):'')+s.f.map(([n,l,t,o])=>{const v=r[n]??'',L=`<label>${l}</label>`;
+if(t=='c')return `<label>التصنيف</label><select id=f_cat onchange="cs()">${opt(Object.keys(D.cats),r.cat)}</select><label>الفرع</label><select id=f_sub>${opt(D.cats[r.cat]||[],r.sub)}</select>`;
+if(t=='i')return `${L}<input type=file accept="image/*" onchange="im(this,'${n}')"><img id="p_${n}" src="${esc(v)}" ${v?'':'hidden'} style="max-width:100%;border-radius:8px">`;
+if(t=='a')return `${L}<textarea id="f_${n}" rows=3>${esc(v)}</textarea>`;
+if(t=='s')return `${L}<select id="f_${n}">${opt(o,v)}</select>`;
+if(t=='r')return `${L}<select id="f_${n}">${opt(g(o).map(x=>[x.id,lbl(o,x.id)]),v)}</select>`;
+return `${L}<input id="f_${n}" ${t=='n'?'type=number step=any inputmode=decimal':t=='d'?'type=date':''} value="${esc(v)}">`}).join('');
+h+=`<button class="btn np" onclick="sv('${k}','${id||''}')">حفظ</button>`+(id?` <button class="btn r np" onclick="dl('${k}','${id}')">حذف</button>`+(k=='buy'?` <button class="btn g np" onclick="dp('${k}','${id}')">نسخ كقالب</button>`:''):'');show(h,s.t)}
+const cs=()=>$('#f_sub').innerHTML=opt(D.cats[$('#f_cat').value]||[],'');
+function im(inp,n){const f=inp.files[0];if(!f)return;const R=new FileReader;R.onload=()=>{const I=new Image;I.onload=()=>{const c=document.createElement('canvas'),m=Math.min(1,1000/Math.max(I.width,I.height));c.width=I.width*m;c.height=I.height*m;c.getContext('2d').drawImage(I,0,0,c.width,c.height);tmp[n]=c.toDataURL('image/jpeg',.7);const p=$('#p_'+n);p.src=tmp[n];p.hidden=false};I.src=R.result};R.readAsDataURL(f)}
+function sv(k,id){const s=S.find(x=>x.k==k);if(id&&!pin())return;const r=id?byId(k,id):{id:Date.now()+Math.random().toString(36).slice(2,5)};
+s.f.forEach(([n,l,t])=>{if(t=='c'){r.cat=$('#f_cat').value;r.sub=$('#f_sub').value}else if(t=='i')r[n]=tmp[n]||'';else{const v=$('#f_'+n).value;r[n]=t=='n'&&v!==''?+v:v}});
+if(!id){D.n[k]=(D.n[k]||0)+1;if(s.cd)r.code=s.cd(D.n[k]);(D.d[k]=g(k)).push(r)}save();
+if(k=='buy'&&r.item){const p=prices(r.item);if(p.length>1&&+p[p.length-1].price>+p[p.length-2].price)alert('⬆ ارتفاع سعر '+lbl('items',r.item)+' بنسبة '+((p[p.length-1].price-p[p.length-2].price)/p[p.length-2].price*100).toFixed(1)+'% عن آخر مرة')}back()}
+function dl(k,id){if(!pin()||!confirm('تأكيد الحذف؟'))return;D.d[k]=g(k).filter(x=>x.id!=id);save();back()}
+function dp(k,id){const t={...byId(k,id)};delete t.id;delete t.code;S.find(x=>x.k==k).f.forEach(f=>{if(f[2]=='i')delete t[f[0]]});t.date=new Date().toISOString().slice(0,10);nav(F,k,null,t)}
+function ST(id){const rs=g('buy').filter(r=>r.sup==id).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),by={};rs.forEach(r=>{const c=r.cur||'جنيه';by[c]=by[c]||[0,0];by[c][0]+=tot(r);by[c][1]+=paid(r)});
+show(`<h3>${esc(lbl('sup',id))}</h3><table><tr><th>التاريخ<th>البيان<th>العملة<th>المشتريات<th>المدفوع<th>المتبقي</tr>${rs.map(r=>`<tr><td>${r.date||''}<td>${esc(r.nature)}<td>${r.cur||''}<td>${fmt(tot(r))}<td>${fmt(paid(r))}<td>${fmt(tot(r)-paid(r))}`).join('')}</table><h4>الإجمالي</h4>${Object.entries(by).map(([c,v])=>`<p>${c}: مشتريات ${fmt(v[0])} · مدفوع ${fmt(v[1])} · متبقي ${fmt(v[0]-v[1])}</p>`).join('')}`,'كشف حساب مورد')}
+function R(gb='sup',mo=''){const m={},mm={};g('buy').forEach(r=>{const k=(r.date||'').slice(0,7);mm[k]=(mm[k]||0)+tot(r);if(mo&&k!=mo)return;const n=gb=='sup'?lbl('sup',r.sup):gb=='item'?lbl('items',r.item):(r.cat||'—');m[n]=(m[n]||0)+tot(r)});
+const bars=o=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),mx=Math.max(...e.map(x=>x[1]),1);return e.map(([k,v])=>`<div>${esc(k)||'—'}: <b>${fmt(v)}</b><div class=bar style="width:${v/mx*100}%"></div></div>`).join('')||'<p>لا بيانات</p>'};
+show(`<div class=np><select id=gb onchange="R(this.value,$('#mo').value)"><option value=sup ${gb=='sup'?'selected':''}>حسب المورد<option value=item ${gb=='item'?'selected':''}>حسب الصنف<option value=cat ${gb=='cat'?'selected':''}>حسب القسم</select><input id=mo type=month value="${mo}" onchange="R($('#gb').value,this.value)"></div>${bars(m)}<h4>الإجمالي الشهري</h4>${bars(mm)}<small>الإجماليات بدون تحويل بين العملات</small>`,'التقارير')}
+function C(){show(`<input id=ca dir=ltr oninput="cc()"><h2 id=cr dir=ltr>0</h2><div class=grid style="grid-template-columns:repeat(4,1fr)">${'789/456*123-0.()+'.split('').map(k=>`<button class=tile onclick="ck('${k}')">${k}</button>`).join('')}<button class=tile onclick="ck('C')">C</button></div>`,'آلة حاسبة')}
+function ck(k){const i=$('#ca');i.value=k=='C'?'':i.value+k;cc()}
+function cc(){const e=$('#ca').value;try{if(/^[\d+\-*/().\s]+$/.test(e))$('#cr').textContent=fmt(Function('return '+e)())}catch(x){}}
+function cm(){const c=prompt('اسم التصنيف (موجود أو جديد)');if(!c)return;const s=prompt('اسم فرع جديد داخله (اختياري)');D.cats[c]=D.cats[c]||[];if(s)D.cats[c].push(s);save();alert('تمت الإضافة وتظهر في كل الأقسام')}
+function ex(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
+function rs(){if(pin())$('#rf').click()}
+function im2(inp){const f=inp.files[0];if(!f)return;const R=new FileReader;R.onload=()=>{try{const x=JSON.parse(R.result);if(!x.d)throw 0;if(!confirm('سيتم استبدال كل البيانات الحالية. متابعة؟'))return;D=x;save();home()}catch(e){alert('ملف غير صالح')}};R.readAsText(f)}
+function SH(){const h=D.sheet=D.sheet||{h:['','','','',''],c:{},n:20},num=v=>parseFloat(v)||0;
+function val(r,c,d=0){const v=h.c[r+','+c]||'';if(v[0]=='='){try{if(d>5)throw 0;const e=v.slice(1).replace(/[D-Hd-h]\d+/g,m=>num(val(+m.slice(1)-1,m.toUpperCase().charCodeAt(0)-68,d+1)));if(/^[\d+\-*/().\s]+$/.test(e))return Function('return '+e)()}catch(x){}return 'خطأ'}return v}
+const sp=h.h.map(c=>g('sup').find(s=>s.code==c));
+let t=`<div class="w sh"><table><tr><th>كود الصنف<th>الصنف<th>آخر سعر${h.h.map((c,i)=>`<th><input value="${esc(c)}" placeholder="كود المورد #" style="color:#fff" onchange="sh1(-1,${i},this.value)"><small>${esc(sp[i]?sp[i].company||sp[i].name:'')}</small>`).join('')}</tr>`;
+for(let r=0;r<h.n;r++){const a=h.c[r+',A']||'',it=g('items').find(i=>i.code==a),p=it?prices(it.id):[],last=p.length?+p[p.length-1].price:0,vs=[0,1,2,3,4].map(c=>val(r,c)),ns=vs.map(num).filter(n=>n>0),mn=Math.min(...ns);
+t+=`<tr><td><input value="${esc(a)}" onchange="sh1(${r},'A',this.value)"><td>${esc(it?it.n_ar||it.n_en||it.n_zh:'')}<td>${last?fmt(last):''}`+vs.map((v,c)=>{const n=num(v),cl=n>0&&last&&n>last?'red':n>0&&n==mn&&ns.length>1?'grn':'',raw=h.c[r+','+c]||'';return `<td class="${cl}"><input value="${esc(raw)}" onchange="sh1(${r},${c},this.value)">${raw[0]=='='?`<small>${fmt(num(v))}</small>`:''}`}).join('')+'</tr>'}
+show(t+`</table></div><button class="btn np" onclick="D.sheet.n+=10;save();SH()">＋ 10 صفوف</button><p><small>اكتب كود الصنف (RM-0001!) وكود المورد (#001): يظهر الاسم وآخر سعر. أحمر = أعلى من آخر سعر، أخضر = أقل سعر في الصف. تدعم الصيغ مثل =D1*1.14</small></p>`,'مقارنة أسعار الموردين')}
+function sh1(r,c,v){if(r<0)D.sheet.h[c]=v;else D.sheet.c[r+','+c]=v;save();SH()}
+function ul(){if($('#lk').value==D.pin)home();else alert('رقم سري خطأ')}
+if(D.pin)$('#app').innerHTML='<main><h2>🔒 المشتريات</h2><input id=lk type=password inputmode=numeric placeholder="الرقم السري"><button class=btn onclick="ul()">دخول</button></main>';else home();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
