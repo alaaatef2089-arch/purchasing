@@ -28,12 +28,12 @@ const prices=id=>g('buy').filter(r=>r.item==id&&+r.price).sort((a,b)=>(a.date||'
 const bal=id=>g('buy').filter(r=>r.item==id).reduce((s,r)=>s+(+r.qty||0),0)-g('out').filter(r=>r.item==id).reduce((s,r)=>s+(+r.qty||0),0);
 const S=[
 {k:'items',t:'المطلوب شرائه',i:'🛒',cd:n=>'RM-'+pad(n,4)+'!',ti:r=>(r.code||'')+' '+(r.n_ar||r.n_en||r.n_zh||''),sm:r=>[r.cat,r.sub,r.unit].filter(x=>x).join(' · '),
-x:r=>{if(!r.id)return'';const p=prices(r.id),a=p.map(z=>+z.price);return `<div class=card>آخر سعر: ${a.length?fmt(a[a.length-1])+' ('+p[p.length-1].date+')':'—'} · أقل: ${a.length?fmt(Math.min(...a)):'—'} · أعلى: ${a.length?fmt(Math.max(...a)):'—'}<br>الرصيد الحالي: ${fmt(bal(r.id))}</div>`},
+x:r=>{if(!r.id)return'';const p=prices(r.id),a=p.map(z=>+z.price);return `<div class=card>آخر سعر: ${a.length?fmt(a[a.length-1])+' ('+p[p.length-1].date+')':'—'} · أقل: ${a.length?fmt(Math.min(...a)):'—'} · أعلى: ${a.length?fmt(Math.max(...a)):'—'}<br>الرصيد الحالي: ${fmt(bal(r.id))}<br>الموردون في هذا المجال: ${esc(sfor(r).map(x=>x.company||x.name).join('، ')||'—')}</div>`},
 f:[['n_ar','اسم الصنف (عربي)','t'],['n_en','Name (English)','t'],['n_zh','名称 (中文)','t'],['spec','الوصف / المواصفات','a'],['unit','وحدة القياس','s',U],['cat','','c'],['sup','المورد المعتمد','r','sup'],['minq','الحد الأدنى للطلب','n'],['origin','بلد المنشأ والعلامة التجارية','t'],['rmin','حد إعادة الطلب','n'],['smax','الحد الأقصى للمخزون','n'],['loc','مكان التخزين (مخزن / رف)','t'],['exp','تاريخ الصلاحية','d'],['dept','الإدارة الطالبة','t'],['st','الحالة','s',['نشط','موقوف']],['use','الاستخدام','t'],['note','ملاحظات','a'],['img','صورة / مواصفات','i']]},
 {k:'cmp',t:'مقارنة أسعار الموردين',i:'📊'},
-{k:'sup',t:'قائمة بيانات الموردين',i:'🏭',cd:n=>'#'+pad(n,3),ti:r=>(r.code||'')+' '+(r.company||r.name||''),sm:r=>[r.name,r.ph].filter(x=>x).join(' · '),
-x:r=>r.id?`<div class=card>عدد الفواتير: ${g('buy').filter(b=>b.sup==r.id).length}<br><button class="btn np" onclick="nav(ST,'${r.id}')">كشف حساب</button></div>`:'',
-f:[['company','اسم الشركة','t'],['name','اسم المورد','t'],['ph','رقم الهاتف','t'],['ph2','رقم هاتف آخر','t'],['addr','العنوان','a'],['bank','رقم الحساب البنكي','t'],['bname','اسم الحساب البنكي','t'],['swift','SWIFT CODE','t'],['iban','IBAN','t'],['tax','البطاقة الضريبية','t'],['cr','السجل التجاري','t'],['imp','بطاقة استيرادية','t'],['quotes','عدد عروض الأسعار المقدمة','n']]},
+{k:'sup',t:'قائمة بيانات الموردين',i:'🏭',cd:n=>'#'+pad(n,3),ti:r=>(r.code||'')+' '+(r.company||r.name||''),sm:r=>[r.name,r.ph,(r.fld||[]).join('، ')].filter(x=>x).join(' · '),
+x:r=>r.id?`<div class=card>عدد الفواتير: ${g('buy').filter(b=>b.sup==r.id).length}<br>الأصناف في مجاله: ${esc(ifs(r).map(i=>i.n_ar||i.n_en||i.code).join('، ')||'—')}<br><button class="btn np" onclick="nav(ST,'${r.id}')">كشف حساب</button></div>`:'',
+f:[['company','اسم الشركة','t'],['name','اسم المورد','t'],['ph','رقم الهاتف','t'],['ph2','رقم هاتف آخر','t'],['addr','العنوان','a'],['bank','رقم الحساب البنكي','t'],['bname','اسم الحساب البنكي','t'],['swift','SWIFT CODE','t'],['iban','IBAN','t'],['tax','البطاقة الضريبية','t'],['cr','السجل التجاري','t'],['imp','بطاقة استيرادية','t'],['fld','مجال المورد (اختار كل اللي بيوردّه)','m'],['quotes','عدد عروض الأسعار المقدمة','n']]},
 {k:'buy',t:'عمليات الشراء التامة',i:'🧾',ti:r=>(r.date||'')+' · '+(r.nature||'')+' · '+lbl('sup',r.sup),sm:r=>fmt(tot(r))+' '+(r.cur||'')+' · '+(r.pay||''),
 f:[['nature','طبيعة المشتريات','t'],['date','تاريخ الشراء','d'],['sup','المورد','r','sup'],['item','الصنف','r','items'],['cat','','c'],['qty','الكمية','n'],['price','سعر الوحدة','n'],['cur','العملة','s',CUR],['pay','حالة الدفع','s',['مدفوعة','آجلة','جزئي']],['paid','المبلغ المدفوع (للجزئي)','n'],['due','تاريخ الاستحقاق','d'],['cexp','انتهاء العقد / عرض السعر','d'],['i1','نموذج طلب الشراء','i'],['i2','نموذج عقد الشراء','i'],['i3','نموذج التحويل / الدفع','i'],['i4','صورة الفاتورة الضريبية (صوّرها بالكاميرا)','i'],['i5','توكيل مخلص جمركي','i'],['i6','شهادة دفعات مقدمة','i'],['i7','نموذج 13','i']]},
 {k:'out',t:'متابعة رصيد المخزن',i:'📦',ti:r=>(r.date||'')+' '+lbl('items',r.item)+' − '+(r.qty||''),sm:r=>[r.who,r.dept].filter(x=>x).join(' / '),
@@ -44,6 +44,7 @@ f:[['item','الصنف','r','items'],['date','تاريخ السحب','d'],['qty'
 {k:'exp',t:'مصروفات المأموريات',i:'💵',ti:r=>(r.date||'')+' '+(r.trip||''),sm:r=>fmt(r.amt),f:[['date','التاريخ','d'],['trip','المأمورية','t'],['desc','البيان','t'],['amt','المبلغ','n']]}];
 const lbl=(k,id)=>{const r=byId(k,id);return r?S.find(s=>s.k==k).ti(r):''};
 const opt=(a,v)=>'<option value="">—</option>'+a.map(x=>{const[a1,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a1)}" ${a1==v?'selected':''}>${esc(b)}</option>`}).join('');
+const has=(s,i)=>(s.fld||[]).some(v=>v==i.cat||v==i.cat+' › '+i.sub),sfor=i=>g('sup').filter(s=>has(s,i)),ifs=s=>g('items').filter(i=>has(s,i));
 const flat=r=>Object.values(r).filter(v=>!String(v).startsWith('data:')).join(' ').toLowerCase();
 let cur,st=[],tmp={},CK;
 function nav(f,...a){if(cur)st.push(cur);cur=[f,a];f(...a)}
@@ -64,6 +65,7 @@ function F(k,id,tp){const s=S.find(x=>x.k==k),r=id?byId(k,id):tp||{};tmp={};s.f.
 let h=(r.code?`<p><b>الكود: ${esc(r.code)}</b></p>`:'')+(s.x?s.x(r):'')+s.f.map(([n,l,t,o])=>{const v=r[n]??'',L=`<label>${l}</label>`;
 if(t=='c')return `<label>التصنيف</label><select id=f_cat onchange="cs()">${opt(Object.keys(D.cats),r.cat)}</select><label>الفرع</label><select id=f_sub>${opt(D.cats[r.cat]||[],r.sub)}</select>`;
 if(t=='i')return `${L}<input type=file accept="image/*" onchange="im(this,'${n}')"><img id="p_${n}" src="${esc(v)}" ${v?'':'hidden'} style="max-width:100%;border-radius:8px">`;
+if(t=='m'){const cv=Array.isArray(v)?v:[];return `${L}<div class=card>${Object.keys(D.cats).map(c=>`<div><label><input type=checkbox style="width:auto" name="f_${n}" value="${esc(c)}" ${cv.includes(c)?'checked':''}> <b>${esc(c)}</b> (كل الفروع)</label></div>`+D.cats[c].map(x=>`<div style="margin-right:20px"><label><input type=checkbox style="width:auto" name="f_${n}" value="${esc(c+' › '+x)}" ${cv.includes(c+' › '+x)?'checked':''}> ${esc(x)}</label></div>`).join('')).join('')}</div>`}
 if(t=='a')return `${L}<textarea id="f_${n}" rows=3>${esc(v)}</textarea>`;
 if(t=='s')return `${L}<select id="f_${n}">${opt(o,v)}</select>`;
 if(t=='r')return `${L}<select id="f_${n}">${opt(g(o).map(x=>[x.id,lbl(o,x.id)]),v)}</select>`;
@@ -72,7 +74,7 @@ h+=`<button class="btn np" onclick="sv('${k}','${id||''}')">حفظ</button>`+(id
 const cs=()=>$('#f_sub').innerHTML=opt(D.cats[$('#f_cat').value]||[],'');
 function im(inp,n){const f=inp.files[0];if(!f)return;const R=new FileReader;R.onload=()=>{const I=new Image;I.onload=()=>{const c=document.createElement('canvas'),m=Math.min(1,1000/Math.max(I.width,I.height));c.width=I.width*m;c.height=I.height*m;c.getContext('2d').drawImage(I,0,0,c.width,c.height);tmp[n]=c.toDataURL('image/jpeg',.7);const p=$('#p_'+n);p.src=tmp[n];p.hidden=false};I.src=R.result};R.readAsDataURL(f)}
 function sv(k,id){const s=S.find(x=>x.k==k);if(id&&!pin())return;const r=id?byId(k,id):{id:Date.now()+Math.random().toString(36).slice(2,5)};
-s.f.forEach(([n,l,t])=>{if(t=='c'){r.cat=$('#f_cat').value;r.sub=$('#f_sub').value}else if(t=='i')r[n]=tmp[n]||'';else{const v=$('#f_'+n).value;r[n]=t=='n'&&v!==''?+v:v}});
+s.f.forEach(([n,l,t])=>{if(t=='c'){r.cat=$('#f_cat').value;r.sub=$('#f_sub').value}else if(t=='m')r[n]=[...document.querySelectorAll('input[name=f_'+n+']:checked')].map(x=>x.value);else if(t=='i')r[n]=tmp[n]||'';else{const v=$('#f_'+n).value;r[n]=t=='n'&&v!==''?+v:v}});
 if(!id){D.n[k]=(D.n[k]||0)+1;if(s.cd)r.code=s.cd(D.n[k]);(D.d[k]=g(k)).push(r)}save();
 if(k=='buy'&&r.item){const p=prices(r.item);if(p.length>1&&+p[p.length-1].price>+p[p.length-2].price)alert('⬆ ارتفاع سعر '+lbl('items',r.item)+' بنسبة '+((p[p.length-1].price-p[p.length-2].price)/p[p.length-2].price*100).toFixed(1)+'% عن آخر مرة')}back()}
 function dl(k,id){if(!pin()||!confirm('تأكيد الحذف؟'))return;D.d[k]=g(k).filter(x=>x.id!=id);save();back()}
